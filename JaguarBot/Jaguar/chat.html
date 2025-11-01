@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="./img/jagu.jpg" type="image/x-icon">
+    <title>JaguarBot</title>
+    <style>
+      :root{
+        --bg: #fbfdff;
+        --card: #ffffff;
+        --muted: #6b7280;
+        --accent: #0f4c81;
+        --soft: #f5f8fb;
+        --text: #0b1220;
+      }
+      .message ul, .message ol {
+        margin: 8px 0 8px 20px;
+        padding: 0;
+        list-style-type: disc;
+        color: #4b5563;
+      }
+      .message li { margin-bottom: 8px; line-height:1.6; }
+      .user-bubble, .bot-bubble {
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        max-width: 90%;
+      }
+      html, body { height: 100%; }
+      body{
+        margin:0;
+        font-family: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, 'Helvetica Neue', Arial;
+        -webkit-font-smoothing:antialiased;
+        background: linear-gradient(180deg, #f9fcff 0%, var(--bg) 100%);
+        color: var(--text);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:20px 24px 120px 24px;
+        box-sizing: border-box;
+        min-height: 100vh;
+      }
+      .chat-container{
+        width:100%;
+        max-width:1100px;
+        background: var(--card);
+        border-radius:18px;
+        box-shadow: 0 28px 70px rgba(8,16,30,0.06);
+        display:grid;
+        grid-template-columns: 1fr 420px;
+        gap: 36px;
+        padding:34px;
+        border: 1px solid rgba(10,15,25,0.03);
+        align-items:start;
+        height: 80vh;
+        max-height: 800px;
+        min-height: 600px;
+      }
+  .avatar{ 
+    display:flex; 
+    flex-direction:column; 
+    gap:18px; 
+    align-items:center; 
+    justify-content:center;
+    padding:16px; 
+    position:sticky; 
+    top:280px; 
+    align-self:center;
+    height: fit-content;
+    max-height: calc(80vh - 200px);
+  }
+  .name{ font-weight:700; color:var(--accent); font-size:1.15rem; text-transform:uppercase; letter-spacing:0.6px; }
+  #info-video{ 
+    width:420px; 
+    height:240px; 
+    object-fit:cover; 
+    border-radius:16px; 
+    background:#000; 
+    box-shadow: 0 26px 60px rgba(3,10,23,0.08); 
+    border:1px solid rgba(10,15,25,0.04);
+    margin: 10px auto;
+  }
+  .chat-box{ 
+    grid-column: 1 / span 1; 
+    display:flex; 
+    flex-direction:column; 
+    height: 100%;
+    min-height: 0;
+  }
+  .chat-inner{ 
+    display:flex; 
+    gap:28px; 
+    align-items:flex-start; 
+    flex: 1;
+    min-height: 0;
+  }
+  .messages{ 
+    flex:1; 
+    overflow-y:auto; 
+    padding:28px; 
+    background: var(--soft); 
+    border-radius:14px; 
+    border:1px solid rgba(10,15,25,0.02); 
+    height: calc(100% - 80px);
+    min-height: 400px;
+    max-height: calc(80vh - 200px);
+  }
+      .message{ display:flex; margin:18px 0; }
+      .user-message{ justify-content:flex-end; }
+      .bot-message{ justify-content:flex-start; }
+
+  .user-bubble, .bot-bubble{ padding:16px 20px; border-radius:16px; max-width:75%; line-height:1.6; font-size:1.05rem; box-shadow: 0 10px 30px rgba(8,12,18,0.04); word-break:break-word; overflow-wrap:anywhere; white-space:pre-wrap; }
+      .user-bubble{ background: linear-gradient(180deg,#eef8ff,#e3f0ff); color:var(--accent); border-bottom-right-radius:10px; }
+      .bot-bubble{ background: linear-gradient(180deg,#ffffff,#f9fbff); color:var(--muted); border-bottom-left-radius:10px; }
+
+      .input-area{ 
+        display:flex; 
+        gap:14px; 
+        margin-top:20px; 
+        align-items:center; 
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        padding: 16px 0;
+        border-top: 1px solid rgba(10,15,25,0.06);
+        border-radius: 0 0 14px 14px;
+      }
+      #chat-input{ flex:1; padding:16px 18px; border-radius:14px; border:1px solid rgba(10,15,25,0.04); background:transparent; outline:none; font-size:1.05rem; }
+      #chat-input:focus{ box-shadow: 0 14px 40px rgba(15,76,129,0.06); border-color:var(--accent); }
+
+      button{ height:52px; border-radius:14px; border:none; background:var(--accent); color:#fff; padding:0 18px; cursor:pointer; font-weight:800; font-size:1rem; transition:transform .12s ease, box-shadow .12s ease, background .2s ease, color .2s ease; }
+      button.secondary{ background:transparent; color:var(--muted); border:1px solid rgba(10,15,25,0.04); }
+      #mic-button{ background:transparent; color:var(--accent); border:1px solid rgba(15,76,129,0.12); transition:all .2s ease; }
+      #mic-button:hover{ background:rgba(15,76,129,0.08); transform:translateY(-1px); }
+      #mic-button.recording{ background:#ff4444 !important; color:#ffffff !important; border-color:#ff4444 !important; animation:pulse 1.5s infinite; }
+      @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(255, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0); } }
+      #toggle-voice{ background:transparent; color:var(--muted); border:1px solid rgba(10,15,25,0.04); }
+      #clear-button{ background:transparent; color:var(--muted); border:1px solid rgba(10,15,25,0.04); }
+
+      #img-modal{ display:none; position:fixed; inset:0; z-index:9999; background:rgba(6,11,18,0.6); display:flex; align-items:center; justify-content:center; }
+      #img-modal-img{ max-width:78vw; max-height:78vh; border-radius:12px; box-shadow:0 26px 80px rgba(3,10,23,0.6); }
+
+      @media (max-width:1200px){ 
+        .chat-container{ grid-template-columns: 1fr 360px; } 
+        #info-video{ width:360px; height:210px; } 
+      }
+      @media (max-width:900px){ 
+        .chat-container{ grid-template-columns: 1fr 320px; } 
+        #info-video{ width:320px; height:185px; } 
+      }
+      @media (max-width:720px){ 
+        .chat-container{ 
+          grid-template-columns: 1fr; 
+          max-width:96vw; 
+          height: 85vh;
+          min-height: 500px;
+        } 
+        .avatar {
+          order: -1;
+          margin: 20px auto;
+          position: relative;
+          top: auto;
+        }
+        #info-video{ width:100%; height:220px; max-width: 400px; } 
+        .chat-box{ height: auto; min-height: 400px; } 
+        .messages{ 
+          height: calc(100% - 120px);
+          min-height: 300px;
+        }
+      }
+      .footer-watermark {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background: rgba(255, 255, 255, 0.95);
+        border-top: 1px solid rgba(10, 15, 25, 0.1);
+        padding: 12px 20px;
+        font-size: 0.85rem;
+        color: var(--muted);
+        box-shadow: 0 -4px 15px rgba(8, 16, 30, 0.05);
+        backdrop-filter: blur(10px);
+        z-index: 1000;
+      }
+      .footer-content {
+        max-width: 1100px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: center;
+      }
+      .footer-section h4 {
+        margin: 0 0 8px 0;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .footer-section ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .footer-section li {
+        margin: 4px 0;
+        padding-left: 12px;
+        position: relative;
+        font-size: 0.8rem;
+        line-height: 1.4;
+      }
+      .footer-section li::before {
+        content: "•";
+        position: absolute;
+        left: 0;
+        color: var(--accent);
+        font-weight: bold;
+      }
+      @media (max-width: 720px) {
+        .footer-content {
+          grid-template-columns: 1fr;
+          gap: 15px;
+          text-align: center;
+        }
+        .footer-watermark {
+          padding: 10px 15px;
+        }
+      }
+      body {
+        padding-bottom: 100px;
+      }
+    </style>
+                        <div class="whisker left2"></div>
+                        <div class="whisker right1"></div>
+                        <div class="whisker right2"></div>
+                    </div>
+                    <div class="spot s1"></div>
+                    <div class="spot s2"></div>
+                    <div class="spot s3"></div>
+                    <div class="spot s4"></div>
+                    <div class="spot s5"></div>
+                    <div class="spot s6"></div>
+                </div>
+                <div class="body">
+                    <div class="body-spot b1"></div>
+                    <div class="body-spot b2"></div>
+                    <div class="body-spot b3"></div>
+                    <div class="body-spot b4"></div>
+                </div>
+                <div class="name"></div>
+            </div>
+            <div class="chat-box">
+                <div class="chat-inner">
+                  <div class="messages" id="messages" role="log" aria-live="polite">
+                  </div>
+                  <video id="info-video" src="./img/Jaguar%20Hablandooo.mp4" muted playsinline webkit-playsinline preload="auto"></video>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="chat-input" placeholder="Escribe tu pregunta..." autocomplete="off">
+                    <button id="mic-button" type="button" title="Hablar">🎤</button>
+                    <button id="send-button" type="button">➤</button>
+          <button id="toggle-voice" type="button" title="Detener/Reproducir voz" style="background:#ffe0e0;">⏹️</button>
+          <button id="clear-button" type="button" title="Limpiar pantalla">🧹</button>
+          <button id="back-button" class="secondary" type="button" title="Volver al inicio">🏠 Inicio</button>
+                </div>
+            </div>
+        </div>
+    <audio id="notification-sound" src="https://www.zapsplat.com/wp-content/uploads/2015/sound-design/ui_loading_screen_generic_bloop_001.mp3" preload="auto"></audio>
+
+  <script>
+    (function(){
+      const vid = document.getElementById('idle-video');
+      const container = document.getElementById('idle-action');
+
+      function tryPlay(){
+        if(!vid){ console.error('No existe #idle-video'); return; }
+        vid.muted = true; 
+        vid.play().then(()=> {
+          console.info('VIDEO reproduciendo OK');
+        }).catch(err => {
+          console.error('ERROR al reproducir video:', err);
+          vid.controls = true;
+          container.style.outline = '6px solid rgba(255,0,0,0.12)';
+        });
+      }
+
+      vid.addEventListener('error', (e) => {
+        console.error('evento error en video', e, vid.error && vid.error.code);
+      });
+      vid.addEventListener('loadedmetadata', ()=> console.info('video metadata cargado, duración:', vid.duration));
+      vid.addEventListener('canplay', ()=> console.info('video puede reproducirse (canplay)'));
+      vid.addEventListener('stalled', ()=> console.warn('video stalled'));
+      container.addEventListener('click', (e)=>{
+ 
+        console.info('click en video, abrir chat');
+
+      });
+
+      tryPlay();
+
+      window.__idleVideo = vid;
+    })();
+  </script>
+    
+    <script>
+        const messages = document.getElementById('messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendButton = document.getElementById('send-button');
+        const notificationSound = document.getElementById('notification-sound');
+        const avatarJaguar = document.getElementById('avatarJaguar');
+        const clearButton = document.getElementById('clear-button');
+
+        function addMessage(message, sender = 'bot') {
+            const div = document.createElement('div');
+            if (sender === 'user') {
+                div.className = 'message user-message';
+                div.innerHTML = `<span class="user-bubble">${message}</span>`;
+            } else {
+                div.className = 'message bot-message';
+                div.innerHTML = `<span class="bot-bubble">${message}</span>`;
+            }
+            messages.appendChild(div);
+           
+            try {
+              const last = messages.lastElementChild;
+              if (last && last.scrollIntoView) {
+                last.scrollIntoView({ behavior: 'smooth', block: 'end' });
+              } else {
+                messages.scrollTop = messages.scrollHeight;
+              }
+            } catch (e) {
+              messages.scrollTop = messages.scrollHeight;
+            }
+        }
+
+    function getBotResponse(userInput) {
+
+      function normalize(s){
+        if(!s) return '';
+        try{
+          s = String(s).toLowerCase();
+          s = s.normalize('NFD').replace(/\p{Diacritic}/gu, '');
+        }catch(e){
+          s = String(s).toLowerCase();
+        }
+        s = s.replace(/[^a-z0-9\s]/g, ' ');
+        s = s.replace(/\s+/g, ' ').trim();
+        return s;
+      }
+
+      function escapeRegex(str){
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      const text = normalize(userInput);
+      const urlImagenJaguar = "./img/TecNM.png";
+      const cafeteriaUrl = "./img/Cafeteria Sur.png";
+      const cafeteriaNorteUrl = "./img/Cafeteria Norte.png";
+      try{ notificationSound.play().catch(()=>{}); }catch(e){}
+      const qa = [
+        { keys: ['admision'], resp: 'Registro en línea, pago de ficha, presentación del examen de admisión (CENEVAL EXANI‑II) y entrega de documentos en Servicios Escolares.' },
+        { keys: ['hola', 'holas', 'buenas', 'buenas tardes', 'buenos dias', 'buenos días'],
+          resp: `■ ¡Hola! Bienvenido al TecNM Campus Colima.<br>Soy tu asistente virtual <strong>JaguarBot</strong>. Puedo ayudarte con información sobre admisión, planes de estudio, servicios y trámites del campus. ¿Sobre qué tema te gustaría saber más?` },
+        { keys: ['nombre', 'nombre oficial', 'tecnm', 'tecnm-colima', 'tecnológico nacional de méxico'],
+          resp: 'El nombre oficial es Tecnológico Nacional de México Campus Colima (TecNM‑Colima) y forma parte del Tecnológico Nacional de México (TecNM), la red nacional de institutos tecnológicos públicos.' },
+        { keys: ['ubicación', 'dirección', 'dónde', 'domicilio'],
+          resp: 'El TecNM‑Campus Colima está en Av. Tecnológico No. 1, Colonia Liberación, C.P. 28976, Villa de Álvarez, Colima, México.' },
+        { keys: ['horario', 'atención', 'horario campus'],
+          resp: 'El horario general es lunes a viernes de 8:00 a.m. a 3:00 p.m.; las clases pueden extenderse hasta las 8:00 p.m. según el programa.' },
+        { keys: ['fundado', 'fundación', 'historia', '1976'],
+          resp: 'El Instituto Tecnológico de Colima (ITC) fue fundado el 6 de octubre de 1976. Originalmente, se estableció con tres carreras: Ingeniería Industrial en Planeación, Ingeniería Industrial Eléctrica y la Licenciatura en Administración de Empresas Turísticas en Planeación y Promoción.' },
+        { keys: ['misión'], resp: 'Formar profesionales competentes en ciencia, tecnología y humanismo, con compromiso social y capacidad para contribuir al desarrollo sustentable.' },
+        { keys: ['visión'], resp: 'Ser una institución reconocida por su calidad académica, innovación tecnológica y liderazgo en la formación profesional comprometida con la sociedad.' },
+        { keys: ['valores'], resp: 'Los valores institucionales incluyen responsabilidad, respeto, honestidad, lealtad, equidad, solidaridad y compromiso social.' },
+        { keys: ['escudo', 'simboliza'], resp: 'El escudo representa la unión de la ciencia, la tecnología y el humanismo; sus elementos reflejan identidad, conocimiento y compromiso con el desarrollo social y ambiental.' },
+        { keys: ['pública', 'privada', 'dependencia'], resp: 'Es una institución pública dependiente de la Secretaría de Educación Pública (SEP) a través del Tecnológico Nacional de México.' },
+        { keys: ['reconocimiento', 'sep', 'acreditación'], resp: 'Sus carreras están reconocidas por la SEP; varias cuentan con acreditaciones nacionales de calidad otorgadas por organismos evaluadores.' },
+        { keys: ['carreras', 'oferta educativa', 'ingenierías', 'licenciaturas'],
+          resp: `Ofrece 
+          Arquitectura,
+          Ingeniería Ambiental,
+          Ingeniería Bioquímica, 
+          Ingeniería en Gestión Empresarial, 
+          Ingeniería Industrial, 
+          Ingeniería Informática, 
+          Ingeniería en Inteligencia Artificial, 
+          Ingeniería Mecatrónica, 
+          Ingeniería en Sistemas Computacionales, 
+          Licenciatura en Administración 
+          Licenciatura en Contador Público.` },
+        { keys: ['posgrado', 'maestría'], resp: 'Sí; ofrece maestrías (p. ej. Maestría en Ciencias de la Computación, Maestría en Arquitectura) y programas de investigación tecnológica.' },
+        { keys: ['planes de estudio', 'perfiles de egreso', 'mapa curricular'],
+          resp: 'Consulta la sección “Oferta Educativa” en el sitio oficial del campus (por ejemplo: colima.tecnm.mx) para ver planes de estudio y perfiles de egreso.' },
+        { keys: ['duración', 'semestres'], resp: 'Los programas suelen durar nueve semestres (aprox. 4.5 años), aunque puede variar según el plan de estudios.' },
+        { keys: ['en línea', 'modalidad mixta', 'online'], resp: 'Algunas asignaturas pueden ofrecerse parcialmente en línea o en modalidad mixta, según el programa.' },
+        { keys: ['convenios', 'doble titulación', 'movilidad'], resp: 'Sí; el campus tiene convenios con instituciones nacionales e internacionales para movilidad y colaboración académica.' },
+        { keys: ['cambio de carrera', 'traslado', 'servicios escolares'], resp: 'Solicítalo en Servicios Escolares, justificando el motivo y cumpliendo los requisitos del nuevo programa.' },
+        { keys: ['perfil de egreso', 'egresados'], resp: 'Egresan profesionales capaces de aplicar conocimientos científicos y tecnológicos para resolver problemas, innovar procesos y contribuir al desarrollo sustentable.' },
+        { keys: ['habilidades', 'blandas', 'competencias'], resp: 'Se fomentan habilidades blandas como liderazgo, comunicación, trabajo en equipo, pensamiento crítico y ética.' },
+        { keys: ['diplomados', 'cursos', 'talleres'], resp: 'Sí, el campus ofrece diplomados, talleres y cursos de actualización profesional abiertos al público.' },
+        { keys: ['convocatoria', 'nuevo ingreso', 'fechas'], resp: 'Las convocatorias suelen publicarse en abril‑mayo para agosto y en noviembre para enero; consulta la convocatoria oficial cada año.' },
+        { keys: ['documentos', 'inscripción', 'papeles'], resp: 'Acta de nacimiento, certificado de bachillerato, CURP, comprobante de domicilio, 4 fotos tamaño infantil y comprobante de pago (ver convocatoria para detalles).' },
+        { keys: ['ficha', 'costo ficha'], resp: 'El costo de la ficha varía; suele estar alrededor de $700 MXN. Consulta la convocatoria para la cifra exacta.' },
+        { keys: ['reinscripción'], resp: 'La reinscripción se realiza en línea mediante SAIIE; debes verificar materias, horarios y realizar el pago correspondiente.' },
+        { keys: ['problemas reinscripción', 'soporte'], resp: 'Contacta a Servicios Escolares o al Departamento de Cómputo para asistencia técnica con la reinscripción.' },
+        { keys: ['pago atrasado', 'consecuencias'], resp: 'Podrías perder tu lugar o tener recargos; contacta al campus para solicitar prórroga si es necesario.' },
+        { keys: ['número de control', 'control'], resp: 'El número de control se asigna al inscribirte y aparece en tu hoja de inscripción o en SAIIE.' },
+        { keys: ['equivalencia', 'convalidación'], resp: 'Presenta tu historial y programas de estudio; el comité académico evaluará la equivalencia de materias.' },
+        { keys: ['costo semestre', 'cuota'], resp: 'La cuota semestral oscila aproximadamente entre $2,000 y $3,000 MXN; confirma en el campus para tu programa.' },
+        { keys: ['pagos', 'dónde pagar', 'banca'], resp: 'Puedes pagar en bancos autorizados o en línea mediante el sistema de pagos del TecNM‑Colima (según disponibilidad).' },
+        { keys: ['becas', 'tipos becas'], resp: 'Hay becas de manutención (Benito Juárez), por excelencia académica, deportivas y de apoyo económico, entre otras.' },
+        { keys: ['solicitar beca', 'aplicar beca'], resp: 'Revisa las convocatorias en la web del campus, registra tu solicitud en línea y entrega la documentación solicitada.' },
+        { keys: ['becas mujeres', 'inclusión'], resp: 'Sí, hay convocatorias y programas específicos que promueven la inclusión y el apoyo a grupos prioritarios.' },
+        { keys: ['apoyo alimentario', 'transporte'], resp: 'Algunos programas locales pueden ofrecer estos apoyos según convenios; consulta avisos del campus.' },
+        { keys: ['comprobante perdido', 'reimpresión'], resp: 'Solicita reimpresión o comprobante alterno en Finanzas o Servicios Escolares.' },
+        { keys: ['pago en línea', 'tarjeta'], resp: 'Si el sistema lo habilita, es posible pagar con tarjeta o en línea; verifica las opciones al periodo de pago.' },
+        { keys: ['resultados becas'], resp: 'Se publican en la página oficial del TecNM‑Colima, sus redes sociales o en avisos del área de Vinculación.' },
+        { keys: ['mantener beca', 'requisitos'], resp: 'Si no cumples requisitos podrías perder la beca; normalmente puedes volver a solicitarla cuando restablezcas el promedio requerido.' },
+        { keys: ['actividades extracurriculares', 'vida estudiantil'], resp: 'Hay actividades deportivas, culturales, de emprendimiento, concursos académicos y ferias de innovación.' },
+        { keys: ['instalaciones deportivas'], resp: 'Sí, el campus cuenta con canchas de fútbol, básquetbol, voleibol y áreas recreativas.' },
+        { keys: ['credencial', 'reposición'], resp: 'La credencial se tramita en Servicios Escolares; en caso de pérdida solicita reposición (con costo).'},
+        { keys: ['biblioteca', 'servicios biblioteca'], resp: 'La biblioteca ofrece préstamo de libros, área de estudio, computadoras y acceso al catálogo digital.' },
+        { keys: ['repositorio', 'tesis', 'artículos'], resp: 'El Repositorio Institucional almacena tesis y materiales académicos generados en el campus para consulta pública.' },
+        { keys: ['wifi', ' Wi‑Fi',, 'internet inalámbrico'], resp: 'Sí, hay cobertura Wi‑Fi; el acceso requiere credenciales institucionales activas.' },
+        { keys: ['servicios de salud', 'primeros auxilios'], resp: 'Cuenta con servicio médico básico y primeros auxilios en horario escolar.' },
+        { keys: ['reportar instalaciones', 'limpieza', 'mantenimiento'], resp: 'Reporta en el área de mantenimiento o con el Departamento de Recursos Materiales y Servicios.' },
+        { keys: ['concursos', 'ferias de ciencia'], resp: 'Participa mediante convocatorias de Vinculación o tu Coordinación Académica; allí se publican los eventos disponibles.' },
+        { keys: ['apoyo psicológico', 'tutorías'], resp: 'Sí; existen programas de Tutorías, Asesorías Académicas y Apoyo Psicológico para estudiantes.' },
+        { keys: ['página oficial', 'sitio oficial', 'pagina oficial', 'sitio'], resp: 'La página oficial del Tecnológico de Colima es https://www.itcolima.edu.mx' },
+        { keys: ['director', 'quién es el director', 'nombre del director'], resp: 'El nombre del director del Tec de Colima es Hugo Ernesto Cuéllar Carreón, quien asumió el cargo el 19 de agosto de 2024.' },
+        { keys: ['alumnos', 'estudiantes', 'cuántos alumnos', 'cantidad de alumnos'], resp: 'El campus tiene aproximadamente entre 3,000 y 4,000 estudiantes.' },
+        { keys: ['lema', 'motto'], resp: 'El lema del Tecnológico de Colima es: “Ciencia y tecnología con compromiso social”.' },
+        { keys: ['especialidades', 'especialidad'], resp: 'En ciertos programas se ofrecen áreas de especialización en los últimos semestres; revisa el plan de estudios de tu carrera.' },
+        { keys: ['servicio social duración', 'duración servicio social', 'servicio social horas'], resp: 'El servicio social tiene una duración mínima de 480 horas.' },
+        { keys: ['residencias', 'residencias profesionales', 'prácticas profesionales'], resp: 'Las residencias profesionales se realizan en empresas o instituciones con convenio; contacta al Departamento de Vinculación para opciones y convocatorias.' },
+        { keys: [ 'SAIIE','sistema saiie', 'saiie.itcolima'], resp: 'SAIIE es el sistema académico donde consultas calificaciones, horarios y pagos; accede en saiie.itcolima.edu.mx' },
+        { keys: ['moodle', 'moodle.itcolima'], resp: 'Moodle institucional está disponible en moodle.itcolima.edu.mx para entrega de tareas y cursos en línea.' },
+        { keys: ['correo institucional', 'email institucional', 'correo'], resp: 'Se asigna correo institucional a cada alumno; con él puedes acceder a servicios como Microsoft 365 y plataformas institucionales.' },
+        { keys: ['microsoft 365', 'office 365', 'microsoft365'], resp: 'Microsoft 365 está disponible para alumnos con correo institucional; consulta acceso con Soporte Técnico si tienes problemas.' },
+        { keys: ['recuperar contraseña', 'olvidé mi contraseña', 'restablecer contraseña'], resp: 'Puedes restablecer la contraseña desde la opción "Recuperar contraseña" en SAIIE o contactar al soporte técnico del campus.' },
+        { keys: ['titulación', 'titularme', 'título', 'egreso'], resp: 'Para titularte debes cumplir materias, servicio social y residencias; las opciones son tesis, proyecto, examen general, promedio, posgrado o experiencia profesional. Los costos y tiempos varían (aprox. $1,000–$2,000 y 1–3 meses de trámite).' },
+        { keys: ['teléfono', 'telefono', 'número de teléfono', 'numero de telefono'], resp: 'Teléfonos de contacto: (312) 312-9920 y (312) 312-9921.' },
+        { keys: ['redes sociales', 'facebook', 'instagram', 'x', 'twitter'], resp: 'Las redes oficiales se publican como @ITColimaOficial en Facebook, Instagram y X.' },
+        { keys: ['contacto', 'correo de contacto', 'correo dudas'], resp: 'Correo de contacto general: contacto@itcolima.edu.mx' },
+        { keys: ['horario servicios escolares', 'horario servicios', 'horario servicios escolares'], resp: 'El área de Servicios Escolares atiende generalmente de lunes a viernes de 8:00 a 15:00 h.' },
+        { keys: ['horario apertura', 'abre', 'cierra', 'horario de cierre'], resp: 'El campus suele abrir desde las 7:00 a.m. y cerrar alrededor de las 8:00 p.m.; horarios pueden variar según el área.' },
+        { keys: ['visitar sin cita', 'visitar'], resp: 'Generalmente puedes visitar el campus en horario administrativo sin cita previa; para trámites usa el horario de atención de la dependencia correspondiente.' },
+        { keys: ['bolsa de trabajo', 'empleo', 'vacantes'], resp: 'Sí, existe bolsa de trabajo administrada por el Departamento de Vinculación.' },
+        { keys: ['estacionamiento', 'motocicleta', 'motocicletas'], resp: 'Sí, hay estacionamiento en el campus; los usuarios en motocicleta deben usar casco y portar su credencial.' },
+        { keys: ['biblioteca','biblioteca ubicación', 'dónde está la biblioteca', 'ubicación biblioteca'], resp: 'La biblioteca se ubica a un costado del edificio A; ofrece préstamo de libros, áreas de estudio y servicios de computo.' },
+        { keys: ['imprimir', 'escanear', 'impresiones'], resp: 'Puedes imprimir o escanear en la biblioteca o en las áreas de servicio designadas dentro del campus.' },
+        { keys: ['objetos perdidos', 'perdí', 'perdí algo'], resp: 'Si pierdes algo, acude al módulo de seguridad o al área de objetos perdidos del campus.' }
+      ];
+      for (const item of qa) {
+        for (const key of item.keys) {
+          if (!key) continue;
+          const nk = normalize(key);
+          if (!nk) continue;
+          const re = new RegExp('\\b' + escapeRegex(nk) + '\\b');
+          if (re.test(text) || text === nk || text.indexOf(nk) !== -1) {
+            try { console.debug && console.debug('getBotResponse matched', nk); } catch(e){}
+            return item.resp;
+          }
+        }
+      }
+      let best = { score: 0, resp: null, key: null };
+      for (const item of qa) {
+        for (const key of item.keys) {
+          if (!key) continue;
+          const nk = normalize(key);
+          if (!nk) continue;
+          const keyWords = nk.split(' ').filter(Boolean);
+          if (keyWords.length === 0) continue;
+          let matched = 0;
+          for (const w of keyWords) {
+            const reW = new RegExp('\\b' + escapeRegex(w) + '\\b');
+            if (reW.test(text)) matched++;
+          }
+          const score = matched / keyWords.length;
+          if (score > best.score) {
+            best = { score, resp: item.resp, key: nk };
+          }
+        }
+      }
+      if (best.score >= 0.5) { 
+        try { console.debug && console.debug('getBotResponse fuzzy matched', best.key, best.score); } catch(e){}
+        return best.resp;
+      }
+      if (text.includes('mascota')) {
+        return `La mascota oficial es el <strong>Jaguar</strong> , símbolo de fuerza e inteligencia.<br><br><img src="${urlImagenJaguar}" alt="Mascota Jaguar" style="width:150px; margin-top:10px;">`;
+      }
+      if (text.includes('cafeteria norte') || text.includes('cafeteria norte')) {
+        return ` Indicaciones para llegar a la Cafetería Norte...<br><img src="${cafeteriaNorteUrl}" alt="Cafetería Norte" style="width:200px; margin-top:10px;">`;
+      }
+      if (text.includes('cafeteria') || text.includes('cafeteria sur')) {
+        return ` Indicaciones para llegar a la Cafetería Sur...<br><img src="${cafeteriaUrl}" alt="Cafetería Sur" style="width:200px; margin-top:10px;">`;
+      }
+
+      if (text.includes('gracias')) {
+        return "¡De nada! ¿Hay algo más en lo que pueda ayudarte?";
+      }
+
+      return "Lo siento, no tengo información sobre eso. Estamos trabajando en ello'.";
+    }
+        let lastBotMessage = '';
+        let isSpeaking = false;
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = text;
+                const plainText = tempDiv.textContent || tempDiv.innerText || '';
+                const utterance = new window.SpeechSynthesisUtterance(plainText);
+                utterance.lang = 'es-MX';
+                utterance.rate = 1;
+        const infoVideo = document.getElementById('info-video');
+                function startVideo() {
+          try {
+            if (!infoVideo) return;
+            infoVideo.muted = true; 
+            infoVideo.currentTime = 0;
+                    infoVideo.play().catch(()=>{
+                    });
+          } catch(e) { console.warn('startVideo error', e); }
+        }
+        function stopVideo() {
+          try {
+            if (!infoVideo) return;
+                    infoVideo.pause();
+                    infoVideo.currentTime = 0;
+          } catch(e) { console.warn('stopVideo error', e); }
+        }
+                window.speechSynthesis.cancel();
+                utterance.onstart = () => { isSpeaking = true; startVideo(); };
+                utterance.onend = () => { isSpeaking = false; stopVideo(); };
+                utterance.onerror = () => { isSpeaking = false; stopVideo(); };
+        window.speechSynthesis.speak(utterance);
+            }
+        }
+        function procesarMensaje(userMessage) {
+            if (userMessage) {
+                addMessage(userMessage, 'user');
+                chatInput.value = '';
+                setTimeout(() => {
+                    const botMessage = getBotResponse(userMessage);
+                    addMessage(botMessage, 'bot');
+                    lastBotMessage = botMessage;
+                    speakText(botMessage);
+                }, 800);
+            }
+        }
+        window.addEventListener('DOMContentLoaded', () => {
+          const bienvenida = `■ ¡Hola! Bienvenido al TecNM Campus Colima.<br>Soy tu asistente virtual <strong>JaguarBot</strong>. Puedo ayudarte con información sobre admisión, planes de estudio, servicios y trámites del campus. ¿Sobre qué tema te gustaría saber más?`;
+          addMessage(bienvenida, 'bot');
+          lastBotMessage = bienvenida;
+        });
+        const toggleVoiceButton = document.getElementById('toggle-voice');
+        if (toggleVoiceButton) {
+          toggleVoiceButton.addEventListener('click', function() {
+            if ('speechSynthesis' in window) {
+                if (isSpeaking) {
+                    window.speechSynthesis.cancel();
+                    isSpeaking = false;
+                    try { toggleVoiceButton.textContent = '🔊'; } catch(e){}
+                    try { avatarJaguar.classList.remove('talking'); } catch(e){}
+                } else if (lastBotMessage) {
+                    speakText(lastBotMessage);
+                }
+            }
+          });
+        }
+        if (sendButton) {
+          sendButton.addEventListener('click', () => {
+            if (chatInput) procesarMensaje(chatInput.value.trim());
+          });
+        }
+        if (chatInput) {
+          chatInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                procesarMensaje(chatInput.value.trim());
+            }
+          });
+        }
+        let recognition;
+        let recognizing = false;
+        const micButton = document.getElementById('mic-button');
+
+        function updateMicButton() {
+            if (recognizing) {
+                micButton.innerHTML = '⏹️';
+                micButton.classList.add('recording');
+                micButton.title = "Parar de hablar";
+            } else {
+                micButton.innerHTML = '🎤';
+                micButton.classList.remove('recording');
+                micButton.title = "Hablar";
+            }
+        }
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'es-MX';
+            recognition.interimResults = false;
+            recognition.continuous = false;
+
+            recognition.onstart = function() {
+                recognizing = true;
+                updateMicButton();
+            };
+            recognition.onend = function() {
+                recognizing = false;
+                updateMicButton();
+            };
+            recognition.onerror = function() {
+                recognizing = false;
+                updateMicButton();
+            };
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                procesarMensaje(transcript);
+            };
+
+            micButton.addEventListener('click', function() {
+                if (recognizing) {
+                    recognition.stop();
+                } else {
+                    recognition.start();
+                }
+            });
+            updateMicButton();
+        } else {
+            micButton.disabled = true;
+            micButton.innerHTML = '🎤';
+            micButton.style.opacity = '0.5';
+            micButton.title = "Reconocimiento de voz no soportado";
+        }
+    const imgModal = document.getElementById('img-modal');
+    const imgModalImg = document.getElementById('img-modal-img');
+
+    if (messages) {
+      messages.addEventListener('click', function(e) {
+        if (e.target && e.target.tagName === 'IMG') {
+          if (imgModalImg) imgModalImg.src = e.target.src;
+          if (imgModal) imgModal.style.display = 'flex';
+        }
+      });
+    }
+
+    if (imgModal) {
+      imgModal.addEventListener('click', function(e) {
+        if (e.target === imgModal || e.target === imgModalImg) {
+          imgModal.style.display = 'none';
+          if (imgModalImg) imgModalImg.src = '';
+        }
+      });
+    }
+    document.addEventListener('mousemove', function(e) {
+      const avatar = document.getElementById('avatarJaguar');
+      if (!avatar) return;
+      const eyes = avatar.querySelectorAll('.eye');
+      eyes.forEach(eye => {
+        const pupil = eye.querySelector('.pupil');
+        if (!pupil) return;
+        const eyeRect = eye.getBoundingClientRect();
+        const centerX = eyeRect.left + eyeRect.width / 2;
+        const centerY = eyeRect.top + eyeRect.height / 2;
+        const dx = e.clientX - centerX;
+        const dy = e.clientY - centerY;
+        const angle = Math.atan2(dy, dx);
+        const radius = 6;
+        const px = Math.cos(angle) * radius;
+        const py = Math.sin(angle) * radius;
+        pupil.style.transform = `translate(${px}px, ${py}px)`;
+      });
+    });
+        function moverCabezaAnimada() {
+            if (avatarJaguar.classList.contains('talking')) {
+                avatarJaguar.querySelector('.head').style.transform = 'rotate(-6deg) scale(1.04)';
+                setTimeout(() => {
+                    avatarJaguar.querySelector('.head').style.transform = 'rotate(6deg) scale(1.04)';
+                }, 180);
+                setTimeout(() => {
+                    avatarJaguar.querySelector('.head').style.transform = 'rotate(0deg) scale(1)';
+                }, 350);
+            }
+        }
+    const observer = new MutationObserver(() => {
+      if (avatarJaguar && avatarJaguar.classList && avatarJaguar.classList.contains('talking')) {
+        moverCabezaAnimada();
+      }
+    });
+    if (avatarJaguar) {
+      try { observer.observe(avatarJaguar, { attributes: true, attributeFilter: ['class'] }); } catch(e) { console.warn('observer.observe falló', e); }
+    }
+    if (clearButton) {
+      clearButton.addEventListener('click', () => {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch(e){}
+      }
+      try {
+        const infoVideo = document.getElementById('info-video');
+        if (infoVideo) { infoVideo.pause(); infoVideo.currentTime = 0; }
+      } catch(e){}
+      try { const imgModal = document.getElementById('img-modal'); if (imgModal) { imgModal.style.display = 'none'; document.getElementById('img-modal-img').src = ''; } } catch(e){}
+
+            console.debug('clearButton clicked: deteniendo síntesis y reseteando UI');
+            messages.innerHTML = '';
+            isSpeaking = false;
+            try { document.getElementById('toggle-voice').textContent = '🔊'; } catch(e){}
+            const bienvenida = `■ ¡Hola! Bienvenido al TecNM Campus Colima.<br>Soy tu asistente virtual <strong>JaguarBot</strong>. Puedo ayudarte con información sobre admisión, planes de estudio, servicios y trámites del campus. ¿Sobre qué tema te gustaría saber más?`;
+            addMessage(bienvenida, 'bot');
+            lastBotMessage = bienvenida;
+      });
+    }
+        (function(){
+    const infoVideo = document.getElementById('info-video');
+    const messages = document.getElementById('messages');
+    if (!infoVideo) return;
+
+        infoVideo.addEventListener('error', (ev) => {
+          console.error('info-video error event:', ev, infoVideo.error && infoVideo.error.code, infoVideo.currentSrc);
+          infoVideo.controls = true;
+          if (!infoVideo.currentSrc || infoVideo.currentSrc.indexOf('Jaguar') === -1) {
+            const alt = './img/Jaguar Hablandooo.mp4';
+            console.info('Intentando alternativa de src:', alt);
+            infoVideo.src = alt;
+            infoVideo.load();
+          }
+        });
+        infoVideo.addEventListener('loadedmetadata', ()=> console.info('info-video metadata cargada', infoVideo.duration, infoVideo.currentSrc));
+
+    function playVideo() {
+      infoVideo.currentTime = 0;
+      infoVideo.play().catch(()=>{});
+    }
+    function stopVideo() {
+      try { infoVideo.pause(); infoVideo.currentTime = 0; } catch(e){}
+    }
+    if ('speechSynthesis' in window) {
+      const origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+      window.speechSynthesis.speak = function(utterance){
+        utterance.addEventListener('start', playVideo);
+        const stop = () => stopVideo();
+        utterance.addEventListener('end', stop);
+        utterance.addEventListener('error', stop);
+        origSpeak(utterance);
+      };
+    }
+    if (messages) {
+      const obs = new MutationObserver(muts=>{
+        muts.forEach(m=>{
+          m.addedNodes.forEach(n=>{
+            if (n.nodeType !== 1) return;
+            const isBot = n.classList.contains('bot') || n.querySelector('.bot-bubble') || n.classList.contains('bot-bubble');
+            if (!isBot) return;
+            if ('speechSynthesis' in window && window.speechSynthesis.speaking) return;
+            const text = (n.textContent || n.innerText || '').trim();
+            if (!text) return;
+            const words = text.split(/\s+/).filter(Boolean).length;
+            const duration = Math.min(12000, 400 + words * 120);
+            playVideo();
+            setTimeout(stopVideo, duration);
+          });
+        });
+      });
+      obs.observe(messages, { childList:true, subtree:true });
+    }
+  })();
+    </script>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const avatar = document.getElementById('avatar-video');
+      const messages = document.getElementById('messages'); 
+      if (!avatar) return;
+      function startAvatar() {
+        avatar.classList.add('speaking');
+        avatar.currentTime = 0;
+        avatar.muted = true;
+        avatar.play().catch(()=>{});
+      }
+      function stopAvatar() {
+        avatar.classList.remove('speaking');
+        try { avatar.pause(); avatar.currentTime = 0; } catch(e){}
+      }
+      if ('speechSynthesis' in window) {
+        const origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+        window.speechSynthesis.speak = function(utterance){
+          utterance.addEventListener('start', startAvatar);
+          const stop = () => stopAvatar();
+          utterance.addEventListener('end', stop);
+          utterance.addEventListener('error', stop);
+          origSpeak(utterance);
+        };
+      }
+      if (messages) {
+        const obs = new MutationObserver(muts => {
+          muts.forEach(m => {
+            m.addedNodes.forEach(node => {
+              if (node.nodeType !== 1) return;
+              const isBot = node.classList.contains('bot') || node.querySelector('.bot-bubble') || node.classList.contains('bot-bubble');
+              if (!isBot) return;
+              if ('speechSynthesis' in window && window.speechSynthesis.speaking) return;
+              const text = (node.textContent || node.innerText || '').trim();
+              if (!text) return;
+              const words = text.split(/\s+/).filter(Boolean).length;
+              const duration = Math.min(15000, 400 + words * 120);
+              startAvatar();
+              setTimeout(stopAvatar, duration);
+            });
+          });
+        });
+        obs.observe(messages, { childList: true, subtree: true });
+      }
+      stopAvatar();
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopAvatar();
+      });
+    });
+    </script>
+      <script>
+      (function(){
+        const backButton = document.getElementById('back-button');
+        if (!backButton) return;
+        backButton.addEventListener('click', function(){
+          try { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); } } catch(e){}
+          try { const infoVideo = document.getElementById('info-video'); if (infoVideo) { infoVideo.pause(); infoVideo.currentTime = 0; } } catch(e){}
+          try { if (typeof recognition !== 'undefined' && recognition && recognition.stop) { recognition.stop(); } } catch(e){}
+          window.location.href = 'inicio.html';
+        });
+      })();
+      </script>
+    <footer class="footer-watermark">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Encargados del Proyecto</h4>
+                <ul>
+                    <li>Noel García Díaz</li>
+                    <li>Juan García Virgen</li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Desarrolladores</h4>
+                <ul>
+                    <li>Martin Abishai Martinez Castro</li>
+                    <li>Salvador Amezcua Montes de Oca</li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
